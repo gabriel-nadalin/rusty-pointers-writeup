@@ -40,7 +40,7 @@ fn get_ptr<'a, 'b, T: ?Sized>(x: &'a mut T) -> &'b mut T {
 }
 ```
 
-`get_rule` (`main.rs:64-66`) e `get_law` (`main.rs:70-73`) fazem
+`get_rule` (`main.rs:64-67`) e `get_law` (`main.rs:70-74`) fazem
 `Box::new(...)`, passam o `Box` por `get_ptr` e retornam a referência. O
 `Box` é liberado no `return`, mas o compilador acha que a referência é
 `'static` (o truque força a inferência de tipo a aceitar `'a = 'static`). O
@@ -48,7 +48,7 @@ resultado é use-after-free com escrita: `rules` guarda handles para chunks
 **já liberados**.
 
 É a falha antiga de lifetime (rust-lang/rust#25860). O binário foi compilado
-com rustc 1.75.0 (visível no DWARF); rustc atual (1.99) rejeita esse código
+com rustc 1.75.0 (visível no DWARF); rustc atual (1.100) rejeita esse código
 com "lifetime may not live long enough", por isso não dá para recompilar —
 o binário distribuído é a fonte da verdade.
 
@@ -111,8 +111,8 @@ buf[0..16] = 0x7ffff7f7cbe0, 0x7ffff7f7cbe0
 O `_buffer2` de 16 bytes é inerte neste caminho: como `buf` reutiliza `bufa`,
 ele foi parar no top, não ao lado do chunk do leak.
 
-`main_arena` fica na libc, a offset fixo `0x1ecbe0` da base. ASLR muda a base,
-não a diferença:
+`main_arena` fica na libc, a um offset fixo `0x1ecbe0` da base. ASLR muda a
+base, não a diferença:
 
 `libc base = leak - 0x1ecbe0`
 
@@ -194,7 +194,11 @@ import os
 from pwn import process
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-p = process(os.path.join(ROOT, "dist", "rusty_ptrs"), cwd=ROOT)
+p = process([
+    os.path.join(ROOT, "dist/lib/ld-linux-x86-64.so.2"),
+    "--library-path", os.path.join(ROOT, "dist/lib"),
+    os.path.join(ROOT, "dist/rusty_ptrs"),
+], cwd=ROOT)
 p.recvuntil(b"> "); p.sendline(b"5")
 leak = int(p.recvline().split(b",")[0], 16)
 base = [b for k, b in p.libs().items() if "libc" in k][0]
