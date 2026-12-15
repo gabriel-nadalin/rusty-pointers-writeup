@@ -223,14 +223,19 @@ Saída local verificada:
 uiuctf{who_knew_if_my_pointers_lived_forever_they_would_rust???}
 ```
 
-O exploit usa `dist/` **relativo ao próprio script** e roda com `cwd = ROOT`.
-O binário em `dist/` foi remendado para o debug local: interpreter relativo
-`dist/lib/ld-linux-x86-64.so.2` (`readelf -p .interp`) e
-`RUNPATH=$ORIGIN/lib`; `dist/lib/` contém symlinks de SONAME (`libc.so.6`,
-`libpthread.so.0`, `libgcc_s.so.1`, `ld-linux-x86-64.so.2`) e um stub de
-`libdl.so.2` (o binário tem NEEDED mas não importa nenhum símbolo `dl*`).
-Por isso ele só roda com o diretório atual na raiz do writeup. `flag.txt` fica
-na raiz para o `cat flag.txt` local.
+O exploit usa caminhos **relativos ao próprio script** e roda com `cwd = ROOT`.
+`dist/` mantém os arquivos oficiais sem alteração (o `rusty_ptrs` é
+byte-idêntico ao do `dist.zip`). Na primeira execução local, o exploit gera
+`build/rusty_ptrs` (ignorado pelo git) reescrevendo dois campos do ELF no
+lugar, sem `patchelf`: `PT_INTERP` vira `dist/lib/ld.so` (symlink relativo para
+o loader 2.31) e `DT_RUNPATH` vira `$ORIGIN/../dist/lib`, usando slots
+`DT_NULL` livres de `.dynamic`. `dist/lib/` contém symlinks de SONAME
+(`libc.so.6`, `libpthread.so.0`, `libgcc_s.so.1`, `ld-linux-x86-64.so.2`,
+`ld.so`) e um stub de `libdl.so.2` (o binário tem NEEDED mas não importa nenhum
+símbolo `dl*`). A cópia só roda com o diretório atual na raiz do writeup, por
+causa do interpreter relativo; `RUNPATH` é por binário, então processos filhos
+(o `/bin/sh` do `system()`) continuam usando a glibc do sistema. `flag.txt`
+fica na raiz para o `cat flag.txt` local.
 
 Requer `pwntools` (`requirements.txt`). `--gdb` precisa de emulador de
 terminal (`TERMINAL='tmux splitw -h' python3 exploit.py --gdb`).
@@ -246,8 +251,9 @@ docker run --rm -p 127.0.0.1:1337:1337 rusty-pointers:local
 python3 exploit.py --remote 127.0.0.1 --no-ssl
 ```
 
-No build, o binário de `dist/` tem interpreter e RUNPATH restaurados para o
-padrão, então roda com a libc do container. Verificado contra o container:
+O container usa o binário original de `dist/` (interpreter
+`/lib64/ld-linux-x86-64.so.2`, sem RUNPATH), rodando com a glibc 2.31 nativa.
+Verificado contra o container:
 leak, base e símbolos (`system` = `0x52290`, `__free_hook` = `0x1eee48`,
 `main_arena.bins[0]` = `0x1ecbe0`) batem com o `libc-2.31.so` distribuído.
 

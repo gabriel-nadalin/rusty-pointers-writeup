@@ -1,4 +1,5 @@
 .git
+build
 dist/lib
 dist/*.so*
 dist/main.rs
