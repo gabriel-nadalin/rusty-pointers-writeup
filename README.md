@@ -242,8 +242,10 @@ terminal (`TERMINAL='tmux splitw -h' python3 exploit.py --gdb`).
 
 ## Container (fidelidade)
 
-`Dockerfile` mínimo: `ubuntu:20.04` com glibc 2.31 nativa + socat, sem
-nsjail/PoW.
+`Dockerfile` mínimo: `ubuntu:20.04` fixada por digest
+(`sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214`),
+glibc 2.31 nativa + socat, sem nsjail/PoW. O build confere a versão do pacote
+`libc6` (`2.31-0ubuntu9.17`) e falha se ela mudar.
 
 ```bash
 docker build -t rusty-pointers:local .
@@ -256,11 +258,12 @@ O container usa o binário original de `dist/` (interpreter
 Verificado contra o container:
 leak, base e símbolos (`system` = `0x52290`, `__free_hook` = `0x1eee48`,
 `main_arena.bins[0]` = `0x1ecbe0`) batem com o `libc-2.31.so` distribuído.
+A `libc6` do container (`2.31-0ubuntu9.17`) não é byte-idêntica ao arquivo de
+`dist/`, mas tem os mesmos offsets usados pelo exploit.
 
-Limitações: a base `ubuntu:20.04` não está fixada por digest (se a imagem for
-atualizada, revalide os offsets); e o Dockerfile oficial (base kctf) não é
-reproduzível localmente sem o cluster kCTF, PoW e `--privileged` — este
-container basta para testar o exploit.
+Limitações: o Dockerfile oficial (base kctf) não é reproduzível localmente
+sem o cluster kCTF, PoW e `--privileged` — este container basta para testar o
+exploit.
 
 ## Referências
 
