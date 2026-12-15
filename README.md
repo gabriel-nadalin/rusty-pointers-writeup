@@ -273,4 +273,6 @@ exploit.
 ## Referências
 
 - rust-lang/rust#25860 — lifetime unsoundness usada por `get_ptr`.
-- Código-fonte do desafio: `dist/main.rs`.
+- Código-fonte oficial do desafio:
+  https://github.com/sigpwny/UIUCTF-2024-Public/tree/main/challenges/pwn/rusty-pointers
+  (cópia local em `dist/main.rs`).
