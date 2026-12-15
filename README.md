@@ -57,7 +57,7 @@ o binário distribuído é a fonte da verdade.
 `malloc(n)` devolve um *chunk* com header de 16 bytes (`prev_size`, `size`) e
 o total arredondado para múltiplo de 16:
 
-$$ \text{chunk} = \operatorname{align16}(n + 8) $$
+`chunk = align16(n + 8)` (arredondado para cima, múltiplo de 16)
 
 | Alocação | request | chunk | forced into |
 |---|---|---|---|
@@ -114,7 +114,7 @@ ele foi parar no top, não ao lado do chunk do leak.
 `main_arena` fica na libc, a offset fixo `0x1ecbe0` da base. ASLR muda a base,
 não a diferença:
 
-$$ \text{libc base} = \text{leak} - 0x1\text{ecbe0} $$
+`libc base = leak - 0x1ecbe0`
 
 Conferência: `(leak - 0x1ecbe0) & 0xfff == 0` e o leak sempre termina em
 `0xbe0`.
