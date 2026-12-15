@@ -1,0 +1,5 @@
+.git
+dist/lib
+dist/*.so*
+dist/main.rs
+dist/Dockerfile
