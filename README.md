@@ -242,10 +242,13 @@ terminal (`TERMINAL='tmux splitw -h' python3 exploit.py --gdb`).
 
 ## Container (fidelidade)
 
-`Dockerfile` mínimo: `ubuntu:20.04` fixada por digest
+`Dockerfile` mínimo: base `ubuntu:20.04` fixada por digest
 (`sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214`),
-glibc 2.31 nativa + socat, sem nsjail/PoW. O build confere a versão do pacote
-`libc6` (`2.31-0ubuntu9.17`) e falha se ela mudar.
+usada só para `socat`, `/bin/sh` e `useradd`; sem nsjail/PoW. O processo do
+desafio roda com a glibc 2.31 distribuída: `run.sh` (EXEC do socat) executa
+`glibc/ld-linux-x86-64.so.2 --library-path glibc rusty_ptrs`, com
+`libc-2.31.so`, `ld-2.31.so`, `libpthread-2.31.so`, `libgcc_s.so.1` e o stub
+`libdl.so.2` copiados de `dist/`.
 
 ```bash
 docker build -t rusty-pointers:local .
@@ -253,13 +256,11 @@ docker run --rm -p 127.0.0.1:1337:1337 rusty-pointers:local
 python3 exploit.py --remote 127.0.0.1 --no-ssl
 ```
 
-O container usa o binário original de `dist/` (interpreter
-`/lib64/ld-linux-x86-64.so.2`, sem RUNPATH), rodando com a glibc 2.31 nativa.
-Verificado contra o container:
+O container usa o binário original de `dist/` (sem patch) e a `libc-2.31.so`
+distribuída (byte-idêntica, sha256 `46dcc397...`), independente da libc da
+imagem base. Verificado contra o container:
 leak, base e símbolos (`system` = `0x52290`, `__free_hook` = `0x1eee48`,
 `main_arena.bins[0]` = `0x1ecbe0`) batem com o `libc-2.31.so` distribuído.
-A `libc6` do container (`2.31-0ubuntu9.17`) não é byte-idêntica ao arquivo de
-`dist/`, mas tem os mesmos offsets usados pelo exploit.
 
 Limitações: o Dockerfile oficial (base kctf) não é reproduzível localmente
 sem o cluster kCTF, PoW e `--privileged` — este container basta para testar o
