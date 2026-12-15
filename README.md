@@ -213,7 +213,6 @@ Símbolos do `dist/libc-2.31.so`: `system` = `0x52290`, `__free_hook` =
 
 ```bash
 python3 exploit.py                                  # local
-python3 exploit.py --gdb                            # depuração
 python3 exploit.py --remote rustyptrs.chal.uiuc.tf  # TLS
 ```
 
@@ -229,20 +228,21 @@ uiuctf{who_knew_if_my_pointers_lived_forever_they_would_rust???}
 
 O exploit usa caminhos **relativos ao próprio script** e roda com `cwd = ROOT`.
 `dist/` mantém os arquivos oficiais sem alteração (o `rusty_ptrs` é
-byte-idêntico ao do `dist.zip`). Na primeira execução local, o exploit gera
-`build/rusty_ptrs` (ignorado pelo git) reescrevendo dois campos do ELF no
-lugar, sem `patchelf`: `PT_INTERP` vira `dist/lib/ld.so` (symlink relativo para
-o loader 2.31) e `DT_RUNPATH` vira `$ORIGIN/../dist/lib`, usando slots
-`DT_NULL` livres de `.dynamic`. `dist/lib/` contém symlinks de SONAME
-(`libc.so.6`, `libpthread.so.0`, `libgcc_s.so.1`, `ld-linux-x86-64.so.2`,
-`ld.so`) e um stub de `libdl.so.2` (o binário tem NEEDED mas não importa nenhum
-símbolo `dl*`). A cópia só roda com o diretório atual na raiz do writeup, por
-causa do interpreter relativo; `RUNPATH` é por binário, então processos filhos
+byte-idêntico ao do `dist.zip`). Para rodar localmente com a glibc 2.31
+distribuída, o exploit invoca o loader do pacote diretamente:
+
+```bash
+dist/lib/ld-linux-x86-64.so.2 --library-path dist/lib dist/rusty_ptrs
+```
+
+(mesma ideia do `run.sh` no container). `dist/lib/` contém symlinks de SONAME
+(`libc.so.6`, `libpthread.so.0`, `libgcc_s.so.1`, `ld-linux-x86-64.so.2`) e um
+stub de `libdl.so.2` (o binário tem NEEDED mas não importa nenhum símbolo
+`dl*`). `--library-path` vale só para esse processo, então processos filhos
 (o `/bin/sh` do `system()`) continuam usando a glibc do sistema. `flag.txt`
 fica na raiz para o `cat flag.txt` local.
 
-Requer `pwntools` (`requirements.txt`). `--gdb` precisa de emulador de
-terminal (`TERMINAL='tmux splitw -h' python3 exploit.py --gdb`).
+Requer `pwntools` (`requirements.txt`).
 
 ## Container (fidelidade)
 
